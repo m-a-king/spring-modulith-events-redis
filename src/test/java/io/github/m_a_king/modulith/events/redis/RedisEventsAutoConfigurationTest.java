@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.lang.reflect.Proxy;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
@@ -23,11 +22,12 @@ import org.springframework.modulith.events.support.EventExternalizerModuleListen
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
-class RedisStreamsAutoConfigurationTest {
+class RedisEventsAutoConfigurationTest {
 
 	private final ApplicationContextRunner runner = new ApplicationContextRunner()
 			.withConfiguration(AutoConfigurations.of(DataRedisAutoConfiguration.class,
-					RedisStreamEventExternalizerAutoConfiguration.class, RedisStreamConsumerAutoConfiguration.class))
+					RedisStreamEventExternalizerAutoConfiguration.class,
+					FailedEventPublicationResubmitterAutoConfiguration.class))
 			.withPropertyValues("spring.data.redis.host=" + RedisContainer.REDIS.getHost(),
 					"spring.data.redis.port=" + RedisContainer.REDIS.getMappedPort(6379))
 			.withBean(ObjectMapper.class, () -> JsonMapper.builder().build())
@@ -45,14 +45,6 @@ class RedisStreamsAutoConfigurationTest {
 	}
 
 	@Test
-	void startsConsumersOnlyWhenASubscriptionIsDeclared() {
-		runner.run(context -> assertThat(context).doesNotHaveBean(RedisStreamConsumers.class));
-		runner.withBean(RedisStreamSubscription.class,
-				() -> new RedisStreamSubscription("s-" + UUID.randomUUID(), "g", "c1", entry -> {}))
-				.run(context -> assertThat(context).hasSingleBean(RedisStreamConsumers.class));
-	}
-
-	@Test
 	void backsOffWhenTheApplicationAlreadyRegisteredTheExternalizer() {
 		runner.withBean("redisStreamEventExternalizer", EventExternalizerModuleListener.class,
 				() -> new EventExternalizerModuleListener(EventExternalizationConfiguration.disabled(),
@@ -66,7 +58,7 @@ class RedisStreamsAutoConfigurationTest {
 	void resubmitsOnlyWhenAnIntervalIsSet() {
 		var withRegistry = runner
 				.withConfiguration(AutoConfigurations.of(AopAutoConfiguration.class, EventPublicationAutoConfiguration.class))
-				.withBean(EventPublicationRepository.class, RedisStreamsAutoConfigurationTest::emptyRepository);
+				.withBean(EventPublicationRepository.class, RedisEventsAutoConfigurationTest::emptyRepository);
 
 		withRegistry.run(context -> assertThat(context).hasSingleBean(FailedEventPublications.class)
 				.doesNotHaveBean(FailedEventPublicationResubmitter.class));

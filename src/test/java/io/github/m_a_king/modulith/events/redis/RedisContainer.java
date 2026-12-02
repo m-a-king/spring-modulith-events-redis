@@ -7,7 +7,6 @@ import org.testcontainers.containers.GenericContainer;
 
 final class RedisContainer {
 
-	// XACKDEL and the other 8.x stream commands this library is used with need Redis 8.2 or later.
 	static final GenericContainer<?> REDIS = new GenericContainer<>("redis:8.10-alpine").withExposedPorts(6379);
 
 	static {

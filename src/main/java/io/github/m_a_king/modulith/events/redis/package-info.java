@@ -1,6 +1,5 @@
 /**
- * Spring Modulith event externalization to Redis Streams, and consumer-group subscriptions with redelivery of
- * abandoned entries.
+ * Spring Modulith event externalization to Redis Streams.
  */
 @NullMarked
 package io.github.m_a_king.modulith.events.redis;

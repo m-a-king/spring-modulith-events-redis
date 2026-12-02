@@ -1,2 +1,2 @@
 io.github.m_a_king.modulith.events.redis.RedisStreamEventExternalizerAutoConfiguration
-io.github.m_a_king.modulith.events.redis.RedisStreamConsumerAutoConfiguration
+io.github.m_a_king.modulith.events.redis.FailedEventPublicationResubmitterAutoConfiguration
