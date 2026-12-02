@@ -28,7 +28,7 @@ class RedisStreamConsumersTest {
 			Duration.ofMillis(200), 10, Duration.ofMillis(100), Duration.ofSeconds(5));
 
 	private static final RedisStreamsProperties FAST = new RedisStreamsProperties(READ_FAST,
-			new RedisStreamsProperties.ReclaimSettings(Duration.ofHours(1), Duration.ofSeconds(30), 100));
+			new RedisStreamsProperties.ReclaimSettings(Duration.ofHours(1), Duration.ofSeconds(30), 100), null);
 
 	@Test
 	void deliversNewEntriesAndLeavesThemPendingUntilTheListenerAcknowledges() throws Exception {
@@ -158,7 +158,7 @@ class RedisStreamConsumersTest {
 		var stream = "s-" + UUID.randomUUID();
 		BlockingQueue<String> received = new LinkedBlockingQueue<>();
 		var properties = new RedisStreamsProperties(READ_FAST,
-				new RedisStreamsProperties.ReclaimSettings(Duration.ofMillis(200), Duration.ofMillis(200), 100));
+				new RedisStreamsProperties.ReclaimSettings(Duration.ofMillis(200), Duration.ofMillis(200), 100), null);
 		var consumers = new RedisStreamConsumers(factory, redis,
 				List.of(new RedisStreamSubscription(stream, "g", "c1", entry -> received.add(entry.getValue().get("n")))),
 				properties);
@@ -201,7 +201,7 @@ class RedisStreamConsumersTest {
 		var properties = new RedisStreamsProperties(
 				new RedisStreamsProperties.ConsumerSettings(Duration.ofMillis(200), 10, Duration.ofMillis(500),
 						Duration.ofSeconds(5)),
-				new RedisStreamsProperties.ReclaimSettings(Duration.ofHours(1), Duration.ofSeconds(30), 100));
+				new RedisStreamsProperties.ReclaimSettings(Duration.ofHours(1), Duration.ofSeconds(30), 100), null);
 		var consumers = new RedisStreamConsumers(factory, redis,
 				List.of(new RedisStreamSubscription(stream, "g", "c1", entry -> {})), properties);
 		consumers.start();

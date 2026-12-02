@@ -2,15 +2,19 @@ package io.github.m_a_king.modulith.events.redis;
 
 import java.time.Duration;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
  * @param consumer reading of subscribed streams
  * @param reclaim taking over entries other consumers abandoned
+ * @param resubmitInterval how often failed event publications are resubmitted; no resubmission when unset. This
+ * resubmits every failed publication of the registry, not only the ones sent to Redis.
  */
 @ConfigurationProperties("modulith.events.redis")
-public record RedisStreamsProperties(@DefaultValue ConsumerSettings consumer, @DefaultValue ReclaimSettings reclaim) {
+public record RedisStreamsProperties(@DefaultValue ConsumerSettings consumer, @DefaultValue ReclaimSettings reclaim,
+		@Nullable Duration resubmitInterval) {
 
 	/**
 	 * @param pollTimeout how long one read blocks; keep it below the Redis command timeout or every idle read fails
