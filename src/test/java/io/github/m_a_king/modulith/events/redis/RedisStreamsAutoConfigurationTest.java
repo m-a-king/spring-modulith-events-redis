@@ -2,6 +2,7 @@ package io.github.m_a_king.modulith.events.redis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 import org.junit.jupiter.api.Test;
@@ -18,7 +19,7 @@ class RedisStreamsAutoConfigurationTest {
 
 	private final ApplicationContextRunner runner = new ApplicationContextRunner()
 			.withConfiguration(AutoConfigurations.of(DataRedisAutoConfiguration.class,
-					RedisStreamEventExternalizerAutoConfiguration.class))
+					RedisStreamEventExternalizerAutoConfiguration.class, RedisStreamConsumerAutoConfiguration.class))
 			.withPropertyValues("spring.data.redis.host=" + RedisContainer.REDIS.getHost(),
 					"spring.data.redis.port=" + RedisContainer.REDIS.getMappedPort(6379))
 			.withBean(ObjectMapper.class, () -> JsonMapper.builder().build())
@@ -33,6 +34,14 @@ class RedisStreamsAutoConfigurationTest {
 	void leavesTheOutboxModeAlone() {
 		runner.withPropertyValues("spring.modulith.events.externalization.mode=outbox")
 				.run(context -> assertThat(context).doesNotHaveBean(EventExternalizerModuleListener.class));
+	}
+
+	@Test
+	void startsConsumersOnlyWhenASubscriptionIsDeclared() {
+		runner.run(context -> assertThat(context).doesNotHaveBean(RedisStreamConsumers.class));
+		runner.withBean(RedisStreamSubscription.class,
+				() -> new RedisStreamSubscription("s-" + UUID.randomUUID(), "g", "c1", entry -> {}))
+				.run(context -> assertThat(context).hasSingleBean(RedisStreamConsumers.class));
 	}
 
 	@Test
