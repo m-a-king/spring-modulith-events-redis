@@ -1,0 +1,42 @@
+package io.github.m_a_king.modulith.events.redis;
+
+import org.springframework.beans.factory.BeanFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.modulith.events.EventExternalizationConfiguration;
+import org.springframework.modulith.events.ExternalizationMode;
+import org.springframework.modulith.events.support.EventExternalizerModuleListener;
+
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Registers the Redis Streams transport with Spring Modulith's module-listener externalization mode.
+ */
+@AutoConfiguration(afterName = {
+		"org.springframework.modulith.events.config.EventExternalizationAutoConfiguration",
+		"org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration",
+		"org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration" })
+@ConditionalOnClass({ StringRedisTemplate.class, EventExternalizerModuleListener.class })
+@ConditionalOnProperty(name = "spring.modulith.events.externalization.enabled", havingValue = "true",
+		matchIfMissing = true)
+public class RedisStreamEventExternalizerAutoConfiguration {
+
+	// Backs off by name only: a type check would also back off for another broker's externalizer.
+	@Bean
+	@ConditionalOnBean({ EventExternalizationConfiguration.class, StringRedisTemplate.class })
+	@ConditionalOnMissingBean(name = "redisStreamEventExternalizer")
+	@ConditionalOnProperty(name = ExternalizationMode.PROPERTY, havingValue = "module-listener", matchIfMissing = true)
+	EventExternalizerModuleListener redisStreamEventExternalizer(EventExternalizationConfiguration configuration,
+			StringRedisTemplate redis, ObjectProvider<ObjectMapper> mapper, BeanFactory beanFactory) {
+		var transport = new RedisStreamEventTransport(redis,
+				mapper.getIfAvailable(() -> JsonMapper.builder().build()), beanFactory);
+		return new EventExternalizerModuleListener(configuration, transport, beanFactory);
+	}
+}
