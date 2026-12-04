@@ -1,14 +1,14 @@
 plugins {
     `java-library`
+    `maven-publish`
 }
 
 group = "io.github.m-a-king"
-version = "0.1.0-SNAPSHOT"
+version = "0.1.0"
 
 java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(25)
-    }
+    withSourcesJar()
+    withJavadocJar()
 }
 
 tasks.withType<JavaCompile>().configureEach {
@@ -20,14 +20,22 @@ repositories {
     mavenCentral()
 }
 
-// Overridable to run the tests against older pairs, for example -PspringBootVersion=4.1.2 -PspringModulithVersion=2.1.2
-val springBootVersion = providers.gradleProperty("springBootVersion").getOrElse("4.2.0")
-val springModulithVersion = providers.gradleProperty("springModulithVersion").getOrElse("2.2.0")
+// The oldest supported versions, so nothing newer is used by accident. CI overrides them to test newer ones.
+val springBootVersion = providers.gradleProperty("springBootVersion").getOrElse("4.1.2")
+val springModulithVersion = providers.gradleProperty("springModulithVersion").getOrElse("2.1.2")
+
+// Only for resolving versions here. Published as a platform it would decide the Spring versions of the application.
+val versions: Configuration by configurations.creating {
+    isCanBeConsumed = false
+    isCanBeResolved = false
+}
+configurations.matching { it.name.endsWith("Classpath") || it.name == "annotationProcessor" }.configureEach {
+    extendsFrom(versions)
+}
 
 dependencies {
-    api(platform("org.springframework.boot:spring-boot-dependencies:$springBootVersion"))
-    api(platform("org.springframework.modulith:spring-modulith-bom:$springModulithVersion"))
-    annotationProcessor(platform("org.springframework.boot:spring-boot-dependencies:$springBootVersion"))
+    versions(platform("org.springframework.boot:spring-boot-dependencies:$springBootVersion"))
+    versions(platform("org.springframework.modulith:spring-modulith-bom:$springModulithVersion"))
 
     api("org.springframework.modulith:spring-modulith-events-api")
     api("org.springframework.modulith:spring-modulith-events-core")
@@ -47,4 +55,26 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("library") {
+            from(components["java"])
+            versionMapping {
+                allVariants {
+                    fromResolutionResult()
+                }
+            }
+            pom {
+                description = "Redis Streams event externalization for Spring Modulith"
+                licenses {
+                    license {
+                        name = "Apache License, Version 2.0"
+                        url = "https://www.apache.org/licenses/LICENSE-2.0"
+                    }
+                }
+            }
+        }
+    }
 }

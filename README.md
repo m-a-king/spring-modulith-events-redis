@@ -4,7 +4,23 @@ Externalizes [Spring Modulith](https://docs.spring.io/spring-modulith/reference/
 
 This library only sends. To consume streams, see [spring-redis-streams](https://github.com/m-a-king/spring-redis-streams). Neither needs the other.
 
-> Work in progress and not published to Maven Central yet.
+> Early version. The API can still change, and it is not on Maven Central yet.
+
+## Installation
+
+Available from [JitPack](https://jitpack.io/#m-a-king/spring-modulith-events-redis):
+
+```kotlin
+repositories {
+    maven("https://jitpack.io") {
+        content { includeGroup("com.github.m-a-king") }
+    }
+}
+
+dependencies {
+    implementation("com.github.m-a-king:spring-modulith-events-redis:v0.1.0")
+}
+```
 
 ## Usage
 
