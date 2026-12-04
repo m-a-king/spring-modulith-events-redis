@@ -38,3 +38,7 @@ This resubmits every failed publication in the registry, not only the ones sent 
 ## Compatibility
 
 Java 17 or later. Tested with Spring Boot 4.2 and Spring Modulith 2.2, and with Spring Boot 4.1 and Spring Modulith 2.1. Only the `module-listener` externalization mode is supported.
+
+## License
+
+[Apache License 2.0](LICENSE)
