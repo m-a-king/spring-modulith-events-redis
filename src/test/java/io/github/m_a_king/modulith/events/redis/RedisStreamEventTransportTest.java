@@ -22,7 +22,9 @@ import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.support.DefaultListableBeanFactory;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.data.domain.Range;
 import org.springframework.modulith.events.RoutingTarget;
 
@@ -43,7 +45,7 @@ class RedisStreamEventTransportTest {
 	void writesEachTopLevelPropertyAsAStreamField() {
 		var factory = RedisContainer.connectionFactory();
 		var redis = RedisContainer.template(factory);
-		var transport = new RedisStreamEventTransport(redis, JsonMapper.builder().build(), new DefaultListableBeanFactory());
+		var transport = new RedisStreamEventTransport(redis, JsonMapper.builder().build());
 		var stream = "orders-" + UUID.randomUUID();
 
 		transport.externalize(new OrderPlaced(7, "kim", true, List.of(new Item("A-1", 2)), null),
@@ -60,10 +62,42 @@ class RedisStreamEventTransportTest {
 	}
 
 	@Test
+	@ExtendWith(OutputCaptureExtension.class)
+	void warnsOncePerEventTypeThatTheRoutingKeyIsIgnored(CapturedOutput output) {
+		var factory = RedisContainer.connectionFactory();
+		var redis = RedisContainer.template(factory);
+		var transport = new RedisStreamEventTransport(redis, JsonMapper.builder().build());
+		var stream = "orders-" + UUID.randomUUID();
+
+		transport.externalize(new OrderPlaced(7, "kim", true, List.of(), null),
+				RoutingTarget.forTarget(stream).andKey("kim")).join();
+		transport.externalize(new OrderPlaced(8, "lee", true, List.of(), null),
+				RoutingTarget.forTarget(stream).andKey("lee")).join();
+
+		assertThat(redis.opsForStream().size(stream)).isEqualTo(2);
+		assertThat(output.getOut().split("Ignoring the routing key", -1)).hasSize(2);
+		assertThat(output).doesNotContain("kim").doesNotContain("lee");
+		factory.destroy();
+	}
+
+	@Test
+	void writesToTheStreamAsNamedWithoutEvaluatingItAsAnExpression() {
+		var factory = RedisContainer.connectionFactory();
+		var redis = RedisContainer.template(factory);
+		var transport = new RedisStreamEventTransport(redis, JsonMapper.builder().build());
+		var stream = "#{T(java.lang.System).setProperty('" + UUID.randomUUID() + "', 'evaluated')}";
+
+		transport.externalize(new Nothing("value"), RoutingTarget.forTarget(stream).withoutKey()).join();
+
+		assertThat(redis.opsForStream().size(stream)).isEqualTo(1);
+		redis.delete(stream);
+		factory.destroy();
+	}
+
+	@Test
 	void rejectsAnEventWithoutAnyNonNullProperty() {
 		var factory = RedisContainer.connectionFactory();
-		var transport = new RedisStreamEventTransport(RedisContainer.template(factory), JsonMapper.builder().build(),
-				new DefaultListableBeanFactory());
+		var transport = new RedisStreamEventTransport(RedisContainer.template(factory), JsonMapper.builder().build());
 
 		assertThatIllegalArgumentException().isThrownBy(
 				() -> transport.externalize(new Nothing(null), RoutingTarget.forTarget("nothing").withoutKey()));

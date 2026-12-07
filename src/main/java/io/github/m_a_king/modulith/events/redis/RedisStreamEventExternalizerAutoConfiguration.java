@@ -51,7 +51,7 @@ public class RedisStreamEventExternalizerAutoConfiguration {
 	EventExternalizerModuleListener redisStreamEventExternalizer(EventExternalizationConfiguration configuration,
 			StringRedisTemplate redis, ObjectProvider<ObjectMapper> mapper, BeanFactory beanFactory) {
 		var transport = new RedisStreamEventTransport(redis,
-				mapper.getIfAvailable(() -> JsonMapper.builder().build()), beanFactory);
+				mapper.getIfAvailable(() -> JsonMapper.builder().build()));
 		return new EventExternalizerModuleListener(configuration, transport, beanFactory);
 	}
 }
