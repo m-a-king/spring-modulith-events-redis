@@ -30,7 +30,7 @@ import org.springframework.modulith.events.FailedEventPublications;
  */
 @AutoConfiguration(afterName = "org.springframework.modulith.events.config.EventPublicationAutoConfiguration")
 @EnableConfigurationProperties(RedisEventsProperties.class)
-public class FailedEventPublicationResubmitterAutoConfiguration {
+class FailedEventPublicationResubmitterAutoConfiguration {
 
 	@Bean
 	@ConditionalOnBean(FailedEventPublications.class)

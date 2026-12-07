@@ -22,8 +22,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * @param resubmitInterval how often failed event publications are resubmitted; no resubmission when unset. This
- * resubmits every failed publication of the registry, not only the ones sent to Redis.
+ * resubmits the oldest failed publications of the registry, not only the ones sent to Redis.
  */
 @ConfigurationProperties("modulith.events.redis")
-public record RedisEventsProperties(@Nullable Duration resubmitInterval) {
+record RedisEventsProperties(@Nullable Duration resubmitInterval) {
 }

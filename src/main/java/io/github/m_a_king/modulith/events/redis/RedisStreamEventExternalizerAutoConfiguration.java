@@ -40,7 +40,7 @@ import tools.jackson.databind.json.JsonMapper;
 @ConditionalOnClass({ StringRedisTemplate.class, EventExternalizerModuleListener.class })
 @ConditionalOnProperty(name = "spring.modulith.events.externalization.enabled", havingValue = "true",
 		matchIfMissing = true)
-public class RedisStreamEventExternalizerAutoConfiguration {
+class RedisStreamEventExternalizerAutoConfiguration {
 
 	// Backs off by name only: a type check would also back off for another broker's externalizer. A missing
 	// StringRedisTemplate is not a reason to back off: events would silently go nowhere.
