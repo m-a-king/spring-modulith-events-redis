@@ -41,6 +41,9 @@ class RedisStreamEventTransportTest {
 	record Nothing(String value) {
 	}
 
+	record Attachment(byte[] content) {
+	}
+
 	@Test
 	void writesEachTopLevelPropertyAsAStreamField() {
 		var factory = RedisContainer.connectionFactory();
@@ -91,6 +94,25 @@ class RedisStreamEventTransportTest {
 
 		assertThat(redis.opsForStream().size(stream)).isEqualTo(1);
 		redis.delete(stream);
+		factory.destroy();
+	}
+
+	@Test
+	void writesBinaryDataAsBase64WithoutQuotes() {
+		var factory = RedisContainer.connectionFactory();
+		var transport = new RedisStreamEventTransport(RedisContainer.template(factory), JsonMapper.builder().build());
+
+		assertThat(transport.fieldsOf(new Attachment(new byte[] { 1, 2, 3 }))).containsEntry("content", "AQID");
+		factory.destroy();
+	}
+
+	@Test
+	void rejectsAnEventThatIsNotAnObjectNamingItsType() {
+		var factory = RedisContainer.connectionFactory();
+		var transport = new RedisStreamEventTransport(RedisContainer.template(factory), JsonMapper.builder().build());
+
+		assertThatIllegalArgumentException().isThrownBy(() -> transport.fieldsOf("just text"))
+				.withMessageContaining("java.lang.String");
 		factory.destroy();
 	}
 

@@ -15,6 +15,7 @@
  */
 package io.github.m_a_king.modulith.events.redis;
 
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -35,9 +36,9 @@ import tools.jackson.databind.ObjectMapper;
  * Appends each externalized event to the stream named by its routing target, one stream entry field per top-level
  * property of the event.
  * <p>
- * Strings, numbers and booleans are written as their text; nested objects and arrays as JSON; {@code null} properties
- * are left out because a stream entry cannot hold them. A stream entry has no key either, so the key of a routing
- * target is ignored.
+ * Strings, numbers and booleans are written as their text; binary data as Base64; nested objects and arrays as JSON;
+ * {@code null} properties are left out because a stream entry cannot hold them. A stream entry has no key either, so
+ * the key of a routing target is ignored.
  */
 public class RedisStreamEventTransport implements EventExternalizationTransport {
 
@@ -67,16 +68,32 @@ public class RedisStreamEventTransport implements EventExternalizationTransport 
 
 	Map<String, String> fieldsOf(Object payload) {
 		var fields = new LinkedHashMap<String, String>();
-		mapper.convertValue(payload, PROPERTIES).forEach((name, value) -> {
-			if (value == null) {
-				return;
+		propertiesOf(payload).forEach((name, value) -> {
+			if (value != null) {
+				fields.put(name, textOf(value));
 			}
-			fields.put(name, isScalar(value) ? value.toString() : mapper.writeValueAsString(value));
 		});
 		if (fields.isEmpty()) {
 			throw new IllegalArgumentException("A stream entry needs at least one non-null field: " + payload);
 		}
 		return fields;
+	}
+
+	private Map<String, Object> propertiesOf(Object payload) {
+		try {
+			return mapper.convertValue(payload, PROPERTIES);
+		}
+		catch (RuntimeException e) {
+			throw new IllegalArgumentException("Only an event with properties can become a stream entry, not a "
+					+ payload.getClass().getName(), e);
+		}
+	}
+
+	private String textOf(Object value) {
+		if (value instanceof byte[] bytes) {
+			return Base64.getEncoder().encodeToString(bytes);
+		}
+		return isScalar(value) ? value.toString() : mapper.writeValueAsString(value);
 	}
 
 	private static boolean isScalar(Object value) {
