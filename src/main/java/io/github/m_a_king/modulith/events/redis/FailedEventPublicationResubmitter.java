@@ -32,7 +32,10 @@ import org.springframework.scheduling.concurrent.CustomizableThreadFactory;
  * Resubmits failed event publications on a fixed delay.
  * <p>
  * Spring Modulith keeps a publication whose externalization failed, but sends it again only when asked to. Without
- * this, an event whose stream write failed while Redis was briefly unreachable stays unsent until the next restart.
+ * this, an event whose stream write failed while Redis was briefly unreachable stays unsent.
+ * <p>
+ * Every run resubmits the oldest failed publications, as many as {@link ResubmissionOptions#defaults()} allows. Ones
+ * that can never succeed stay among them and hold up newer ones, unless the registry abandons them.
  */
 public class FailedEventPublicationResubmitter implements SmartLifecycle {
 
@@ -43,6 +46,10 @@ public class FailedEventPublicationResubmitter implements SmartLifecycle {
 	private volatile @Nullable ScheduledExecutorService schedule;
 
 	public FailedEventPublicationResubmitter(FailedEventPublications publications, Duration interval) {
+		if (interval.toMillis() < 1) {
+			throw new IllegalArgumentException("The interval to resubmit failed event publications at "
+					+ "(modulith.events.redis.resubmit-interval) must be at least 1ms: " + interval);
+		}
 		this.publications = publications;
 		this.interval = interval;
 	}
@@ -69,13 +76,13 @@ public class FailedEventPublicationResubmitter implements SmartLifecycle {
 		return schedule != null;
 	}
 
-	// An exception would cancel the fixed-delay task for good.
+	// Anything that escaped, an Error included, would cancel the fixed-delay task for good.
 	private void resubmit() {
 		try {
 			publications.resubmit(ResubmissionOptions.defaults());
 		}
-		catch (RuntimeException e) {
-			log.warn("Could not resubmit failed event publications: {}", e.getMessage());
+		catch (Throwable e) {
+			log.warn("Could not resubmit failed event publications", e);
 		}
 	}
 }

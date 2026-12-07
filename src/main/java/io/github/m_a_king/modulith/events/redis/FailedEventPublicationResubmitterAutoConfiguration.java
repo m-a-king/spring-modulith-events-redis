@@ -38,6 +38,7 @@ public class FailedEventPublicationResubmitterAutoConfiguration {
 	@ConditionalOnProperty("modulith.events.redis.resubmit-interval")
 	FailedEventPublicationResubmitter failedEventPublicationResubmitter(FailedEventPublications publications,
 			RedisEventsProperties properties) {
-		return new FailedEventPublicationResubmitter(publications, Objects.requireNonNull(properties.resubmitInterval()));
+		return new FailedEventPublicationResubmitter(publications, Objects.requireNonNull(properties.resubmitInterval(),
+				"modulith.events.redis.resubmit-interval must be a duration, for example 30s"));
 	}
 }
