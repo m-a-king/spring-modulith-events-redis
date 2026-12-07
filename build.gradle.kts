@@ -1,15 +1,10 @@
 plugins {
     `java-library`
-    `maven-publish`
+    id("com.vanniktech.maven.publish") version "0.37.0"
 }
 
 group = "io.github.m-a-king"
-version = "0.1.0"
-
-java {
-    withSourcesJar()
-    withJavadocJar()
-}
+version = "1.0.0"
 
 tasks.withType<JavaCompile>().configureEach {
     options.release = 17
@@ -40,9 +35,9 @@ dependencies {
     api("org.springframework.modulith:spring-modulith-events-api")
     api("org.springframework.modulith:spring-modulith-events-core")
     api("org.springframework.data:spring-data-redis")
+    api("tools.jackson.core:jackson-databind")
     implementation("org.springframework.boot:spring-boot-autoconfigure")
-    implementation("org.springframework.boot:spring-boot-data-redis")
-    implementation("tools.jackson.core:jackson-databind")
+    implementation("org.slf4j:slf4j-api")
     compileOnly("org.jspecify:jspecify")
     annotationProcessor("org.springframework.boot:spring-boot-configuration-processor")
 
@@ -57,24 +52,52 @@ tasks.test {
     useJUnitPlatform()
 }
 
+tasks.jar {
+    manifest {
+        attributes("Automatic-Module-Name" to "io.github.m_a_king.modulith.events.redis")
+    }
+    from("LICENSE") {
+        into("META-INF")
+    }
+}
+
+// The versions the library was built with, since the platform above is not published.
 publishing {
-    publications {
-        create<MavenPublication>("library") {
-            from(components["java"])
-            versionMapping {
-                allVariants {
-                    fromResolutionResult()
-                }
+    publications.withType<MavenPublication>().configureEach {
+        versionMapping {
+            allVariants {
+                fromResolutionResult()
             }
-            pom {
-                description = "Redis Streams event externalization for Spring Modulith"
-                licenses {
-                    license {
-                        name = "Apache License, Version 2.0"
-                        url = "https://www.apache.org/licenses/LICENSE-2.0"
-                    }
-                }
+        }
+    }
+}
+
+mavenPublishing {
+    publishToMavenCentral()
+    signAllPublications()
+
+    pom {
+        name = "Spring Modulith Events Redis"
+        description = "Redis Streams event externalization for Spring Modulith"
+        inceptionYear = "2026"
+        url = "https://github.com/m-a-king/spring-modulith-events-redis"
+        licenses {
+            license {
+                name = "Apache License, Version 2.0"
+                url = "https://www.apache.org/licenses/LICENSE-2.0"
             }
+        }
+        developers {
+            developer {
+                id = "m-a-king"
+                name = "m-a-king"
+                url = "https://github.com/m-a-king"
+            }
+        }
+        scm {
+            url = "https://github.com/m-a-king/spring-modulith-events-redis"
+            connection = "scm:git:https://github.com/m-a-king/spring-modulith-events-redis.git"
+            developerConnection = "scm:git:ssh://git@github.com/m-a-king/spring-modulith-events-redis.git"
         }
     }
 }
